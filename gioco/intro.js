@@ -1849,7 +1849,8 @@ if (FOTO) {
   tutteCaricate().then(async () => {
     // il gioco dei quadri 16 e 17 si carica prima di partire (al massimo 10 s): caricarlo durante il filmato lo farebbe scattare
     plastico.crea();
-    for (let k = 0; k < 100 && !plastico.pronto; k++) await new Promise((ok) => setTimeout(ok, 100));
+    // la nuova introduzione è corta: si aspetta il gioco al massimo 2 secondi (serve solo all'ultimo quadro, 37 s dopo)
+    for (let k = 0; k < 20 && !plastico.pronto; k++) await new Promise((ok) => setTimeout(ok, 100));
     await riscalda();
     partenza = performance.now() / 1000 - inizi[DA] / VELOCE;
     window.introPartita = true;   // per la prova: da qui si misurano le immagini al secondo
