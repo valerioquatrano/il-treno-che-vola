@@ -174,6 +174,11 @@ export function creaGioco({ livelli, livello = null, memoria = null, tutorial = 
   const api = {
     // il bambino ha scelto (badge o video): le frasi che restano da dire si fermano subito
     zittisci,
+    // solo per l'amministratore: salta alla fine del gioco, senza segnare progressi (con la scelta badge/video, o solo il badge)
+    provaFine(conScelta) {
+      s.fase = 'fine';
+      if (conScelta) { parla(['V57', 'V58', 'V59', 'V60', 'V61']); manda('fine', { badge: true }); } else manda('fine');
+    },
     stato: () => ({ fase: s.fase, livello: s.livello, poli: { ...s.poli }, aiuto: s.aiuto, fermi: s.fermi, toccato: !!s.toccato, rivedi: !!s.rivedi, ultimoFatto: s.ultimoFatto, finito: s.finito, pronto: s.fase === 'pronto' && primoSbagliato() == null }),
     prendiEventi: () => eventi.splice(0),
 

@@ -101,13 +101,21 @@ export function creaInterfaccia(az) {
   const menu = div(`position:fixed;inset:0;display:none;background:#9C8571 url(../menu/copertina.jpg) center/cover no-repeat;`);
   const tintaMenu = document.createElement('div'); tintaMenu.style.cssText = 'position:absolute;inset:0;background:rgba(43,36,32,.28);';
   menu.appendChild(tintaMenu);
+  // solo l'amministratore (EJ.admin() di ej.js): è un segnale da leggere, non scrive nessun progresso
+  const eAdmin = () => { try { return !!(window.EJ && window.EJ.admin && window.EJ.admin()); } catch (e) { return false; } };
+  const bFine = document.createElement('button');
+  bFine.textContent = '▶ Vai alla scelta di fine gioco';
+  bFine.style.cssText = 'position:fixed;right:24px;bottom:24px;display:none;z-index:60;border:3px solid #2C2C2C;border-radius:14px;background:#FFC300;color:#2C2C2C;font:800 20px "Segoe UI",sans-serif;padding:12px 18px;cursor:pointer';
+  bFine.addEventListener('click', () => az.sceltaFinale && az.sceltaFinale());
+  document.body.appendChild(bFine);
+  setInterval(() => { bFine.style.display = menu.style.display !== 'none' && eAdmin() ? 'block' : 'none'; }, 500);
   const francobolli = [];
   for (let n = 1; n <= 10; n++) {
     const f = document.createElement('button');
     f.setAttribute('aria-label', 'livello');
     f.style.cssText = 'position:absolute;border:0;padding:0;background:none;cursor:pointer;transform-origin:center;';
     menu.appendChild(f);
-    f.addEventListener('click', () => { if (f.dataset.stato !== 'da-fare') az.livello(n); });
+    f.addEventListener('click', () => { if (f.dataset.stato !== 'da-fare' || eAdmin()) az.livello(n); });   // l'amministratore apre ogni livello senza rigiocare (utente 21/12/2026)
     francobolli.push(f);
   }
   // Approfondimento: il filmato lungo di una volta, solo per chi vuole saperne di più (icona, nessuna scritta)
@@ -132,7 +140,7 @@ export function creaInterfaccia(az) {
       p += `<g clip-path="url(#${id})"><g transform="translate(10 10)">${disegnoLivello(n)}</g>${stato === 'da-fare' ? `<rect x="10" y="10" width="92" height="92" fill="${COL.sbiadito}" opacity=".65"/>` : ''}</g>`;
       if (stato === 'fatto') p += `<circle cx="98" cy="14" r="16" fill="${COL.salvia}"/><path d="M90 14 L96 21 L107 7" fill="none" stroke="#FFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>`;
       f.innerHTML = svg('0 0 112 112', p);
-      f.style.cursor = stato === 'da-fare' ? 'default' : 'pointer';
+      f.style.cursor = stato === 'da-fare' && !eAdmin() ? 'default' : 'pointer';
     });
   };
 

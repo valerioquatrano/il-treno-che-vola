@@ -2028,6 +2028,7 @@ const ui = creaInterfaccia({
   // approfondimento (utente 21/12/2026): il filmato lungo di prima, solo se il bambino ci clicca; alla fine torna al menu
   approfondimento: () => ui.dissolvi(1, 0.6, () => { location.href = 'approfondimento.html?poi=' + encodeURIComponent('index.html'); }),
   livello: vaiLivello,
+  sceltaFinale: () => vai('?livello=10&scelta=1'),
   musica: (accesa) => { audio.acceso(accesa); try { memoria?.setItem('treno-maglev-3d.musica', accesa ? '1' : '0'); } catch { /* niente */ } },
   musicaAccesa,
 });
@@ -2283,6 +2284,14 @@ function iniziaGioco() {
   if (TUTORIAL && !RIPRESA) tTutorial = 0;
   // appena finito il tutorial: «Adesso tocca a te.» (V05, secondo 18,5 di tutorial.md)
   else if (new URLSearchParams(location.search).has('datutorial')) voceDopo = 'V05';   // dopo il «silenzio» dell'apertura
+  // l'amministratore (EJ.admin(), che ej.js può caricare un attimo dopo) salta alla fine del gioco: ?scelta=1 → le due scelte, ?finale=1 → il badge
+  if (!TUTORIAL && (new URLSearchParams(location.search).has('scelta') || (FINALE && !gioco.stato().finito))) {
+    (async () => {
+      for (let i = 0; i < 40 && !(window.EJ && window.EJ.admin); i++) await new Promise((ok) => setTimeout(ok, 100));
+      if (!(window.EJ && window.EJ.admin && window.EJ.admin())) return;
+      ui.menu(false, 0); gioco.provaFine(new URLSearchParams(location.search).has('scelta'));
+    })();
+  }
   // senza ?livello si apre il menu (interfaccia.md, punto 4.7)
   else if (Number.isNaN(livelloChiesto) && !(FINALE && gioco.stato().finito)) gioco.stop();
 }
