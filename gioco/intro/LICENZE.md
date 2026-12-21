@@ -5,7 +5,7 @@ Le foto vengono da Wikimedia Commons. Licenza e autore li ho letti il 16/12/2026
 | file nel gioco | quadro | file su Commons | licenza | autore | cosa ho cambiato |
 |---|---|---|---|---|---|
 | `foto/altoparlante.jpg` | 5 | [12zollhinten.jpg](https://commons.wikimedia.org/wiki/File:12zollhinten.jpg) | pubblico dominio | Günther Nubert (Nubert Speaker Factory) | niente nel file; nel gioco l'etichetta sul cestello è coperta di nero |
-| `foto/motore.jpg` | 5 | [1885 Moteur Electrique, Musée EDF Electropolis.JPG](https://commons.wikimedia.org/wiki/File:1885_Moteur_Electrique,_Mus%C3%A9e_EDF_Electropolis.JPG) | CC0 | Alf van Beem | copia larga 1280 px; nel gioco il cartellino col numero è tagliato e la scritta nel ferro è sfocata |
+| `foto/motore.jpg` | 5, 19 | [DC motor.JPG](https://commons.wikimedia.org/wiki/File:DC_motor.JPG) | pubblico dominio | toshinori baba | sostituisce la foto del motore del 1885 (21/12/2026, poco riconoscibile): motore di un treno aperto a metà; ritagliata (1200 × 895) per togliere il cartello a sinistra |
 | `foto/bussola.jpg` | 4 | [Askania compass.JPG](https://commons.wikimedia.org/wiki/File:Askania_compass.JPG) | pubblico dominio | Blueberry009 | copia larga 1280 px; nel gioco il quadrante con lettere e marchio è coperto da un quadrante liscio |
 | `foto/disco.jpg` | 6 | [Hard disk dismantled.jpg](https://commons.wikimedia.org/wiki/File:Hard_disk_dismantled.jpg) | CC BY-SA 3.0 | Ed g2s | niente nel file; nel gioco il piatto (che nella foto manca) è disegnato sopra |
 | `foto/diga.jpg` | 8 | [Arizona-830472.jpg](https://commons.wikimedia.org/wiki/File:Arizona-830472.jpg) | CC0 | MrUweS | copia larga 1280 px; niente da togliere |
