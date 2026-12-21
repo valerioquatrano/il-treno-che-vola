@@ -172,6 +172,8 @@ export function creaGioco({ livelli, livello = null, memoria = null, tutorial = 
   else apri(Math.min(10, s.ultimoFatto + 1));
 
   const api = {
+    // il bambino ha scelto (badge o video): le frasi che restano da dire si fermano subito
+    zittisci,
     stato: () => ({ fase: s.fase, livello: s.livello, poli: { ...s.poli }, aiuto: s.aiuto, fermi: s.fermi, toccato: !!s.toccato, rivedi: !!s.rivedi, ultimoFatto: s.ultimoFatto, finito: s.finito, pronto: s.fase === 'pronto' && primoSbagliato() == null }),
     prendiEventi: () => eventi.splice(0),
 

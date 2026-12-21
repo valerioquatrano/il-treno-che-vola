@@ -2224,6 +2224,7 @@ function eventi() {
         if (e.badge) {
           // utente 21/12/2026: a fine gioco si sceglie, approfondire (la lezione sui treni) o prendere subito il badge
           ui.sceglieFinale((cosa) => {
+            gioco.zittisci(); audio.zitto(); ui.sceltaEvidenzia(null);   // tocchi il badge: la voce che parlava del video si ferma (utente 21/12/2026)
             if (cosa === 'approfondisci') ui.dissolvi(1, 0.6, () => { location.href = 'approfondimento.html?poi=' + encodeURIComponent('index.html?finale=1'); });
             else mostraBadge();
           });
