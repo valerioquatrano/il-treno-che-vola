@@ -1467,12 +1467,9 @@ function unisciFermi() {
     m.castShadow = lista[0].castShadow; m.receiveShadow = lista[0].receiveShadow; m.renderOrder = lista[0].renderOrder;
     m.name = 'fermi-' + (lista[0].material.name || 'pezzi');
     for (const o of lista) o.removeFromParent();
-    m.matrixAutoUpdate = false; m.updateMatrix();
     scene.add(m);
     dopo++;
   }
-  // i pezzi fermi rimasti da soli non ricalcolano la posizione a ogni fotogramma
-  for (const radice of fermi) radice.traverse((o) => { if (o.isMesh && !o.isSkinnedMesh) { o.updateMatrix(); o.matrixAutoUpdate = false; } });
   return { prima, dopo };
 }
 
@@ -1702,11 +1699,9 @@ function ciclo() {
       document.title = esito;
     }
   }
-  giro = requestAnimationFrame(ciclo);
+  requestAnimationFrame(ciclo);
 }
-let giro = requestAnimationFrame(ciclo);
-// pagina nascosta: il disegno si ferma e riparte quando torna davanti
-addEventListener('visibilitychange', () => { cancelAnimationFrame(giro); if (!document.hidden) giro = requestAnimationFrame(ciclo); });
+requestAnimationFrame(ciclo);
 
 // =====================================================================================
 // ---------- codice 3: la logica collegata alla scena (EIN-3263) ----------
@@ -2007,6 +2002,13 @@ const vaiLivello = (n) => {
     ui.dissolvi(1, 0.6, () => { location.href = 'intro.html?poi=' + encodeURIComponent('index.html' + q); });
   } else vai(q);
 };
+// ?finale=1: si torna dall'approfondimento a fine gioco, e il badge arriva subito
+const FINALE = new URLSearchParams(location.search).has('finale');
+function mostraBadge() {
+  ui.badge(); audio.suona('S24'); setTimeout(() => audio.suona('S15'), 1000);
+  // EIN-3459: come fuga-da-alcatraz/cap6.js, solo dopo il livello 10: il badge l'ha appena dato il gioco, il menu della griglia (ej.js) non lo ripete
+  window.PREMIAZIONE = () => true;
+}
 const alMenu = () => { if (gioco) gioco.stop(); };
 // ---------- l'audio (codice 5): «musica spenta» silenzia tutto ----------
 const musicaAccesa = memoria?.getItem('treno-maglev-3d.musica') !== '0';
@@ -2023,6 +2025,8 @@ const ui = creaInterfaccia({
   rivedi: () => vai('?livello=0&poi=' + (TUTORIAL ? dopoTutorial : numeroLivello)),
   // EIN-3335: dal menu si rivede il filmato di Einstein; alla fine (o con STOP) si torna al menu
   filmato: () => ui.dissolvi(1, 0.6, () => { location.href = 'intro.html?poi=' + encodeURIComponent('index.html'); }),
+  // approfondimento (utente 21/12/2026): il filmato lungo di prima, solo se il bambino ci clicca; alla fine torna al menu
+  approfondimento: () => ui.dissolvi(1, 0.6, () => { location.href = 'approfondimento.html?poi=' + encodeURIComponent('index.html'); }),
   livello: vaiLivello,
   musica: (accesa) => { audio.acceso(accesa); try { memoria?.setItem('treno-maglev-3d.musica', accesa ? '1' : '0'); } catch { /* niente */ } },
   musicaAccesa,
@@ -2218,10 +2222,13 @@ function eventi() {
       case 'menu': audio.fermaTutto(); moto = null; spegniTutto(); ui.freccia(false); ui.lezione(null); ui.menu(true, gioco.stato().ultimoFatto); break;
       case 'fine':
         if (e.badge) {
-          ui.badge(); audio.suona('S24'); setTimeout(() => audio.suona('S15'), 1000);
-          // EIN-3459: come fuga-da-alcatraz/cap6.js, solo dopo il livello 10: il badge l'ha appena dato il gioco, il menu della griglia (ej.js) non lo ripete
-          window.PREMIAZIONE = () => true;
-        } else ui.menu(true, gioco.stato().ultimoFatto);
+          // utente 21/12/2026: a fine gioco si sceglie, approfondire (la lezione sui treni) o prendere subito il badge
+          ui.sceglieFinale((cosa) => {
+            if (cosa === 'approfondisci') ui.dissolvi(1, 0.6, () => { location.href = 'approfondimento.html?poi=' + encodeURIComponent('index.html?finale=1'); });
+            else mostraBadge();
+          });
+        } else if (FINALE) mostraBadge();
+        else ui.menu(true, gioco.stato().ultimoFatto);
         break;
       default: break;
     }

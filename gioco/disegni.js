@@ -77,6 +77,10 @@ export const ICONE = {
     + [20, 34, 48, 62, 76].map((x, i) => pieno(mano(rett(x - 3, 27, x + 3, 33, 1.5), { chiusa: true, seme: 72 + i, mossa: 0.4 }), col)
       + pieno(mano(rett(x - 3, 67, x + 3, 73, 1.5), { chiusa: true, seme: 77 + i, mossa: 0.4 }), col)).join('')
     + pieno(mano([[42, 39], [62, 50], [42, 61]], { chiusa: true, seme: 82, mossa: 0.6 }), col),
+  // approfondimento (utente 21/12/2026): una lente con il «+», per chi vuole sapere di più; nessuna scritta
+  approfondisci: (col = '#FFF') => tratto(mano(arco(44, 44, 24, 0, 360, 30), { chiusa: true, seme: 91 }), W, col)
+    + tratto(mano([[62, 62], [86, 86]], { seme: 92 }), W + 3, col)
+    + tratto(mano([[44, 32], [44, 56]], { seme: 93 }), W - 1, col) + tratto(mano([[32, 44], [56, 44]], { seme: 94 }), W - 1, col),
 };
 
 // ---------- colori ----------

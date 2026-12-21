@@ -26,23 +26,13 @@ import { creaEinstein } from './einstein.js';   // Einstein animato in alto a de
 // «durata» = secondi veri: la voce di Einstein più circa 1 s, niente momenti morti (Valerio, 16/12/2026).
 // «scena» = secondi su cui sono scritte le animazioni (e le prove con ?foto=): scorrono più svelte per stare in «durata».
 const QUADRI = [
-  { n: 1, durata: 10.6, scena: 14 },
-  { n: 2, durata: 9.6, scena: 14 },
-  { n: 3, durata: 11.9, scena: 22 },
-  { n: 4, durata: 8.8, scena: 18 },
-  { n: 5, durata: 12, scena: 20 },
-  { n: 6, durata: 11.4, scena: 18 },
-  // il quadro 7 è tolto (EIN-3330): dopo il 6 viene l'8
-  { n: 8, durata: 12.8, scena: 20 },
-  { n: 9, durata: 11.9, scena: 16 },
-  { n: 10, durata: 11.7, scena: 18 },
-  { n: 11, durata: 10.6, scena: 18, entra: 'giro' },   // la camera gira davanti al treno, senza dissolvenza
-  { n: 12, durata: 11.9, scena: 18, entra: 'giro' },   // la camera gira di lato
-  { n: 13, durata: 11.3, scena: 16 },
-  { n: 14, durata: 13.4, scena: 20 },
-  { n: 15, durata: 8.6, scena: 18 },
-  { n: 16, durata: 8.4, scena: 14, entra: 'continua' },   // la metà destra del 15 si allarga e diventa il plastico del gioco
-  { n: 17, durata: 6, scena: 10, entra: 'continua' },   // nessun taglio: la camera scende sul plastico
+  // nuova introduzione, 44 secondi (voci registrate: 3-7 s a quadro) (utente 21/12/2026: «non più lunga di 1 minuto»); la lunga è approfondimento.html
+  { n: 1, durata: 8, scena: 14 },     // la calamita attira il ferro (3D)
+  { n: 3, durata: 8, scena: 22 },    // rosso con rosso si spingono, rosso con azzurro si attaccano
+  { n: 19, durata: 9, scena: 12 },   // dove le usiamo: bussola, altoparlante, motore, frigorifero
+  { n: 9, durata: 6, scena: 16 },     // il Maglev vola sopra il binario, senza ruote
+  { n: 14, durata: 6, scena: 20 },    // Cina e Giappone, foto vere
+  { n: 18, durata: 7, scena: 8, entra: 'continua' },   // tocca a te: il gioco vero, poi parte
 ];
 const DISSOLVENZA = 0.3;   // secondi per parte: 0,3 in uscita + 0,3 in entrata = 0,6 s
 const GIRO = 0.6;          // secondi per parte quando «la camera gira» (quadri 10 → 11 → 12): niente dissolvenza
@@ -117,7 +107,7 @@ const audio = (() => {
   return { suona, carica, zitto, registro, contesto };
 })();
 window.audioIntro = audio;
-const voceDi = (n) => `voci/intro/Q${String(n).padStart(2, '0')}.mp3`;
+const voceDi = (n) => `voci/intro2/Q${String(n).padStart(2, '0')}.mp3`;
 const SUONO = { tic: 'suoni/tick_002.ogg', clic: 'suoni/click_001.ogg', nota: 'suoni/threeTone1.mp3', vetro: 'suoni/glass_001.ogg', vola: 'suoni/phaserUp1.mp3' };
 
 // ---------- le foto (licenze in intro/LICENZE.md) ----------
@@ -132,6 +122,7 @@ const IMG = {
   risonanza: immagine('intro/foto/risonanza.jpg'),
   ruote: immagine('intro/foto/ruote.jpg'),
   maglev: immagine('intro/foto/maglev-l0.jpg'),
+  frigo: immagine('intro/foto/frigo.jpg'),   // arriva da Anna Maria (EIN-3829); se manca, la scheda del frigo non si mostra
   shanghai: immagine('intro/foto/shanghai.jpg'),
 };
 // caricate e già decodificate: così la prima volta che una foto compare non c'è un fotogramma lento
@@ -1703,6 +1694,32 @@ function quadro17(t) {
   plastico.mostra(1, lerp(1, 1.22, tratto(t, 0.5, 9)));
 }
 
+
+// QUADRO 19 · dove le usiamo: quattro schede con le foto vere, una dopo l'altra (bussola, altoparlante, motore, frigorifero)
+function quadroUsi(t) {
+  fondo();
+  const schede = [[IMG.bussola, 0.8], [IMG.altoparlante, 3.4], [IMG.motore, 6], [IMG.frigo, 8.6]]
+    .filter(([im]) => im.complete && im.naturalWidth);
+  const h = Y(0.33), larg = (im) => h * (im.naturalWidth / im.naturalHeight), gap = 28;
+  // due file: le prime due schede sopra, le altre sotto, ogni fila centrata a sinistra, fuori dallo spazio di Einstein
+  const file = [schede.slice(0, 2), schede.slice(2)];
+  file.forEach((fila, r) => {
+    const tot = fila.reduce((s, [im]) => s + larg(im), 0) + (fila.length - 1) * gap;
+    let x = (X(0.66) - tot) / 2 + X(0.02);
+    const cy = Y(r === 0 ? 0.34 : 0.72);
+    fila.forEach(([im, da]) => {
+      const a = tratto(t, da, da + 0.5), w = larg(im);
+      if (a > 0) { g.save(); g.globalAlpha = a; fotoViva(im, x + w / 2, cy + (1 - a) * 30, h, null, { alfa: 1 }); g.restore(); }
+      x += w + gap;
+    });
+  });
+}
+// QUADRO 18 · tocca a te: il gioco vero nel riquadro, il treno parte
+function quadro18(t) {
+  fondo();
+  plastico.mostra(tratto(t, 0, 0.7), 1);
+  if (t >= 1.5) plastico.via();
+}
 // =====================================================================
 // il regista: quale quadro, a che secondo, la dissolvenza, le voci
 // =====================================================================
@@ -1744,12 +1761,14 @@ function disegnaQuadro(n, t, suoni, giro = 1) {
     else if (n === 15) quadro15(t);
     else if (n === 16) quadro16(t);
     else if (n === 17) quadro17(t);
+    else if (n === 18) quadro18(t);
+    else if (n === 19) quadroUsi(t);
     g.restore();
   }
   einstein.disegnaQuadro(g, n, t);
   tela3d.style.visibility = n === 1 ? 'visible' : 'hidden';
-  if (n === 15) plastico.sveglia();             // il gioco comincia a disegnare, invisibile, mentre si guarda il 15
-  else if (n !== 16 && n !== 17) plastico.nascondi();
+  if (n === 14) plastico.sveglia();             // il gioco comincia a disegnare, invisibile, mentre si guardano le foto
+  else if (n !== 16 && n !== 17 && n !== 18) plastico.nascondi();
 }
 function veloSopra(a) {
   if (a <= 0) return;
@@ -1793,7 +1812,7 @@ function fotogramma() {
 // EIN-3402: prima di partire si disegna una volta il quadro 8 nei suoi momenti (la diga, la turbina sfocata,
 // la lampadina, il lettino, le linee del campo), sotto un velo scuro: così le foto vanno nella scheda video e i filtri
 // di sfocatura sono già pronti, e la prima volta che compaiono non c'è un fotogramma lungo (prima: uno di 200 ms).
-const RISCALDA = [[8, [2, 4.5, 9.5, 12, 16]]];
+const RISCALDA = [];
 async function riscalda() {
   const unFotogramma = () => new Promise((ok) => requestAnimationFrame(ok));
   for (const [n, secondi] of RISCALDA) {
@@ -1814,13 +1833,13 @@ if (FOTO) {
   const i = Math.max(0, QUADRI.findIndex((q) => q.n === FOTO.q));
   tutteCaricate().then(async () => {
     const n = QUADRI[i].n;
-    if (n === 16 || n === 17) {
+    if (n === 16 || n === 17 || n === 18) {
       // il gioco vero nel riquadro: si aspetta che sia pronto, parte, e si aspetta il secondo giusto (tempo vero)
       const dorme = (ms) => new Promise((ok) => setTimeout(ok, ms));
       plastico.crea();
       for (let k = 0; k < 300 && !plastico.pronto; k++) await dorme(100);
       const veri = (q, t) => t * q.durata / q.scena;   // il treno parte al secondo 1,5 della scena del 16
-      const dopoVia = n === 16 ? veri(QUADRI[i], FOTO.t - 1.5) : QUADRI[i - 1].durata - veri(QUADRI[i - 1], 1.5) + veri(QUADRI[i], FOTO.t);
+      const dopoVia = (n === 16 || n === 18) ? veri(QUADRI[i], FOTO.t - 1.5) : QUADRI[i - 1].durata - veri(QUADRI[i - 1], 1.5) + veri(QUADRI[i], FOTO.t);
       if (dopoVia >= 0) { plastico.via(); await dorme(dopoVia * 1000); }
     }
     disegnaQuadro(n, FOTO.t, false);

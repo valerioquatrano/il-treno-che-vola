@@ -120,6 +120,16 @@ export function creaInterfaccia(az) {
   filmato.addEventListener('pointerdown', () => { filmato.style.transform = 'scale(.92)'; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) filmato.addEventListener(ev, () => { filmato.style.transform = ''; });
   filmato.addEventListener('click', () => az.filmato && az.filmato());
+  // Approfondimento: il filmato lungo di una volta, solo per chi vuole saperne di più (icona, nessuna scritta)
+  const appro = document.createElement('button');
+  appro.setAttribute('aria-label', 'approfondimento');
+  appro.style.cssText = 'position:absolute;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform-origin:center;transition:transform .08s;';
+  appro.innerHTML = `<div style="position:absolute;inset:0">${svg('0 0 100 100', `<rect x="0" y="0" width="100" height="100" rx="19" fill="${COL.nero}"/>`)}</div>`
+    + `<div style="position:absolute;left:21%;top:21%;width:58%;height:58%">${svg('0 0 100 100', ICONE.approfondisci(COL.bianco))}</div>`;
+  menu.appendChild(appro);
+  appro.addEventListener('pointerdown', () => { appro.style.transform = 'scale(.92)'; });
+  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) appro.addEventListener(ev, () => { appro.style.transform = ''; });
+  appro.addEventListener('click', () => az.approfondimento && az.approfondimento());
   const disegnaMenu = (fatto) => {
     const adesso = Math.min(10, fatto + 1);
     francobolli.forEach((f, i) => {
@@ -172,6 +182,26 @@ export function creaInterfaccia(az) {
   const chiaro = div('position:fixed;inset:0;background:#FFF4E6;opacity:0;pointer-events:none;transition:opacity 1s;');
   let tBadge = -1;
 
+  // ---------- la scelta di fine gioco (utente 21/12/2026): approfondire o prendere il badge; solo disegni, nessuna scritta ----------
+  const scelta = div('position:fixed;inset:0;display:none;background:rgba(255,244,230,.94);z-index:50;');
+  const bottoneScelta = (html, aria) => {
+    const b = document.createElement('button');
+    b.setAttribute('aria-label', aria);
+    b.style.cssText = 'position:absolute;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .08s;';
+    b.innerHTML = html;
+    b.addEventListener('pointerdown', () => { b.style.transform = 'scale(.94)'; });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, () => { b.style.transform = ''; });
+    scelta.appendChild(b);
+    return b;
+  };
+  const bApprof = bottoneScelta(`<div style="position:absolute;inset:0">${svg('0 0 100 100', `<rect x="0" y="0" width="100" height="100" rx="14" fill="${COL.nero}"/>`)}</div><div style="position:absolute;left:18%;top:18%;width:64%;height:64%">${svg('0 0 100 100', ICONE.approfondisci(COL.bianco))}</div>`, 'approfondimento');
+  const bBadge = bottoneScelta(`<div style="position:absolute;inset:0;background:#FFF;border-radius:14px;box-shadow:0 6px 18px rgba(43,36,32,.3)"></div><div style="position:absolute;inset:4%">${svg('0 0 300 300', badge())}</div>`, 'badge');
+  function mettiScelta() {
+    const s = scala(), l = 280 * s;
+    Object.assign(bApprof.style, { left: `calc(50% - ${l + 40 * s}px)`, top: `calc(50% - ${l / 2}px)`, width: l + 'px', height: l + 'px' });
+    Object.assign(bBadge.style, { left: `calc(50% + ${40 * s}px)`, top: `calc(50% - ${l / 2}px)`, width: l + 'px', height: l + 'px' });
+  }
+
   // ---------- la freccia su Rivedi (aiuti.md: da (980, 560) a (1040, 616), bianca 6 px con il contorno nero 10 px) ----------
   const frecciaEl = div('position:fixed;display:none;pointer-events:none;');
   {
@@ -199,8 +229,10 @@ export function creaInterfaccia(az) {
       Object.assign(f.style, { left: `calc(50% + ${(312 + col * 136 - 640) * s}px)`, top: `calc(50% + ${(236 + riga * 136 - 360) * s}px)`, width: 112 * s + 'px', height: 112 * s + 'px' });
     });
     // il pulsante del filmato: 96 × 96, al centro sotto le due file di francobolli (che finiscono a y 484)
-    Object.assign(filmato.style, { left: `calc(50% - ${48 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
+    Object.assign(filmato.style, { left: `calc(50% - ${108 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
+    Object.assign(appro.style, { left: `calc(50% + ${12 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
     mettiLezione(s);
+    mettiScelta();
     Object.assign(badgeEl.style, { left: `calc(50% - ${150 * s}px)`, width: 300 * s + 'px', height: 300 * s + 'px' });
   }
   posti();
@@ -247,6 +279,12 @@ export function creaInterfaccia(az) {
       disegnaLezione(disegnoCaso(dati), disegnoTeoria(dati.livello), dati.quale || 'caso');
     },
     lezioneQuale(quale) { if (datiLezione && datiLezione.quale !== quale) { datiLezione.quale = quale; this.lezione(datiLezione); } },
+    // a fine gioco: da una parte l'approfondimento, dall'altra il badge (chi non vuole la lezione prende il badge e finisce)
+    sceglieFinale(cb) {
+      scelta.style.display = 'block'; mettiScelta();
+      bApprof.onclick = () => { scelta.style.display = 'none'; cb('approfondisci'); };
+      bBadge.onclick = () => { scelta.style.display = 'none'; cb('badge'); };
+    },
     badge() { tBadge = 0; chiaro.style.opacity = 0.65; badgeEl.style.display = 'block'; },
     mano(x, y, visibile, premuta = false) {
       manoEl.style.display = visibile ? 'block' : 'none';
