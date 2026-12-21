@@ -2334,7 +2334,7 @@ function aggiornaGioco(dt, t) {
   const st = gioco.stato(), f = st.fase;
   let v;
   if (f === 'menu') v = { visibili: ['musica'], spenti: [], pulsa: null };   // nel menu il tasto STOP non fa niente: non c'è (utente 21/12/2026)
-  else if (f === 'fine') v = { visibili: ['stop', 'musica', 'casetta'], spenti: [], pulsa: null };
+  else if (f === 'fine') v = { visibili: ['stop', 'musica'], spenti: [], pulsa: null };
   else if (TUTORIAL) v = { visibili: ['stop', 'musica', 'casetta', 'via'], spenti: ['via'], pulsa: null };
   else if (f === 'passa') v = { visibili: ['stop', 'musica', 'casetta', 'avanti', 'rivedi'], spenti: [], pulsa: 'avanti' };
   else if (f === 'pronto') {
