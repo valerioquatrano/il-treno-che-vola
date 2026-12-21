@@ -2212,7 +2212,7 @@ function eventi() {
         lezioneTeoria = e.teoria;
         ui.lezione({ livello: e.livello, esito: e.esito, pancia: e.pancia, poloGiusto: e.poloGiusto, quale: 'caso' }, trenoSulloSchermo());
         break;
-      case 'voce': audio.parla(e.codice); if (lezioneTeoria.includes(e.codice)) ui.lezioneQuale('teoria'); break;
+      case 'voce': audio.parla(e.codice); if (e.codice === 'V60') ui.sceltaEvidenzia('badge'); else if (e.codice === 'V61') ui.sceltaEvidenzia('approfondimento'); else if (e.codice === 'V59') ui.sceltaEvidenzia(null); if (lezioneTeoria.includes(e.codice)) ui.lezioneQuale('teoria'); break;
       case 'silenzio': if (!TUTORIAL) audio.zitto(); break;   // nel tutorial le voci le dà la scena: il VIA non le interrompe
       case 'lezione-chiusa': lezioneTeoria = []; ui.lezione(null); break;
       case 'livello':
@@ -2274,7 +2274,7 @@ function iniziaGioco() {
   trenoInPartenza();
   gioco = TUTORIAL
     ? creaGioco({ livelli: [LIV], livello: 1, tutorial: true })
-    : creaGioco({ livelli: LIVELLI, livello: numeroLivello, memoria });
+    : creaGioco({ livelli: LIVELLI, livello: FINALE && leggiSalvataggio(memoria).finito ? 0 : numeroLivello, memoria })   // dal video di approfondimento si torna alla fine del gioco: il badge arriva subito (utente 21/12/2026);
   mettiTreno();
   window.gioco = gioco;   // per le prove dalla console
   window.scenaGioco = { camera, magneti, schermo: (n) => { const u = magneteN(n).userData, v = new THREE.Vector3(u.x, u.base + 0.12, u.z).project(camera); return [(v.x + 1) / 2 * window.innerWidth, (1 - v.y) / 2 * window.innerHeight]; } };
@@ -2283,7 +2283,7 @@ function iniziaGioco() {
   // appena finito il tutorial: «Adesso tocca a te.» (V05, secondo 18,5 di tutorial.md)
   else if (new URLSearchParams(location.search).has('datutorial')) voceDopo = 'V05';   // dopo il «silenzio» dell'apertura
   // senza ?livello si apre il menu (interfaccia.md, punto 4.7)
-  else if (Number.isNaN(livelloChiesto)) gioco.stop();
+  else if (Number.isNaN(livelloChiesto) && !(FINALE && gioco.stato().finito)) gioco.stop();
 }
 
 // ---------- la camera (movimenti.md, 7): 2,5 s morbida all'inizio del livello e all'arrivo ----------

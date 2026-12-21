@@ -19,6 +19,8 @@ export const FRASI = {
   V09: 'Ecco! Ora fai partire il treno.', V10: 'Ora è azzurro. Guarda la pancia.',
   // badge (badge.md, EIN-3202)
   V57: 'Hai fatto volare il treno dieci volte!', V58: "Poli uguali si spingono via: l'hai scoperto.", V59: 'Ora sei Pilota del treno che vola.',
+  // la scelta di fine gioco, detta a voce (utente 21/12/2026): il badge subito, oppure il video e poi il badge
+  V60: 'Tocca il badge, e lo prendi subito.', V61: 'Oppure tocca il video: guardi i treni, e poi prendi il badge.',
   V06: 'Tocca il magnete che non è rosso.',
   V07: 'Questo. Toccalo e diventa rosso.',
   V08: 'Se vuoi, guarda ancora come si fa.',
@@ -85,7 +87,7 @@ export function leggiSalvataggio(memoria) {
   try { return { ultimoFatto: fino10(memoria?.getItem(CHIAVE_PRIMA)), finito: false }; } catch { return { ultimoFatto: 0, finito: false }; }
 }
 export function scriviSalvataggio(memoria, ultimoFatto, finito) {
-  try { memoria?.setItem(CHIAVE, JSON.stringify({ ultimoFatto: fino10(ultimoFatto), finito: !!finito })); if (finito) memoria?.setItem('treno-finita', '1'); } catch { /* memoria piena o chiusa: si gioca lo stesso */ }
+  try { memoria?.setItem(CHIAVE, JSON.stringify({ ultimoFatto: fino10(ultimoFatto), finito: !!finito })); } catch { /* memoria piena o chiusa: si gioca lo stesso */ }
 }
 
 // ---------- la regola: chi incontra il treno, in ordine ----------
@@ -208,9 +210,10 @@ export function creaGioco({ livelli, livello = null, memoria = null, tutorial = 
       const V = { ...VOCI[s.livello], errore: erroreDi(s.livello, pancia) };
       manda('alone-errore', { magnete: s.ultimoViaggio.fermo, secondi: TEMPI.aloneErrore, suoni: ['S12', 'S11'] });
       // perché + come fare, poi la teoria: anche dopo l'errore (spiegazioni.md)
-      parla([...V.errore, ...V.teoria]);
+      // utente 21/12/2026: quando il treno cade si dice solo l'errore (perché + come fare); la spiegazione (teoria) si vede solo quando il treno arriva
+      parla([...V.errore]);
       s.rivedi = true;
-      manda('lezione', { livello: s.livello, esito: 'errore', magnete: s.ultimoViaggio.fermo, pancia, poloGiusto: s.giusti[s.ultimoViaggio.fermo], errore: V.errore, teoria: V.teoria });
+      manda('lezione', { livello: s.livello, esito: 'errore', magnete: s.ultimoViaggio.fermo, pancia, poloGiusto: s.giusti[s.ultimoViaggio.fermo], errore: V.errore, teoria: [] });
     },
     // la scena dice che il treno è tornato in partenza (dissolvenza)
     trenoTornato() {
@@ -254,7 +257,7 @@ export function creaGioco({ livelli, livello = null, memoria = null, tutorial = 
       if (s.fase !== 'passa') return false;
       manda('lezione-chiusa');
       // il badge: solo qui, con Avanti dopo la lezione del livello 10 (mai prima)
-      if (s.livello >= 10) { s.fase = 'fine'; if (!tutorial) { s.finito = true; salva(); } parla(['V57', 'V58', 'V59']); manda('fine', { badge: true }); }
+      if (s.livello >= 10) { s.fase = 'fine'; if (!tutorial) { s.finito = true; salva(); } parla(['V57', 'V58', 'V59', 'V60', 'V61']); manda('fine', { badge: true }); }
       else apri(s.livello + 1);
       return true;
     },

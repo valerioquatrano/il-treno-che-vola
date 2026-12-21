@@ -140,9 +140,9 @@ export function creaInterfaccia(az) {
   const lezione = div('position:fixed;display:none;pointer-events:none;');
   const disegnaLezione = (caso, teoria, quale) => {
     lezione.innerHTML = svg('0 0 720 300', `<path d="${mano(rett(0, 0, 720, 300, 24), { chiusa: true, seme: 401, mossa: 1.5 })}" fill="${COL.crema}" stroke="${COL.bordo}" stroke-width="4"/>
-      <g transform="translate(4 10) scale(1.15)" opacity="${quale === 'caso' ? 1 : 0.35}">${caso}</g>
+      ${teoria === null ? `<g transform="translate(184 10) scale(1.15)">${caso}</g>` : `<g transform="translate(4 10) scale(1.15)" opacity="${quale === 'caso' ? 1 : 0.35}">${caso}</g>
       <path d="${mano([[360, 40], [360, 260]], { seme: 402 })}" stroke="${COL.bordo}" stroke-width="3" stroke-linecap="round"/>
-      <g transform="translate(364 10) scale(1.15)" opacity="${quale === 'teoria' ? 1 : 0.35}">${teoria}</g>`);
+      <g transform="translate(364 10) scale(1.15)" opacity="${quale === 'teoria' ? 1 : 0.35}">${teoria}</g>`}`);
   };
   let datiLezione = null, evitaLezione = null;
   // EIN-3327: il riquadro non copre il punto dove il treno si è fermato. «evita» è il rettangolo del treno sullo schermo
@@ -174,6 +174,7 @@ export function creaInterfaccia(az) {
 
   // ---------- la scelta di fine gioco (utente 21/12/2026): approfondire o prendere il badge; solo disegni, nessuna scritta ----------
   const scelta = div('position:fixed;inset:0;display:none;background:rgba(255,244,230,.94);z-index:50;');
+  { const st = document.createElement('style'); st.textContent = '@keyframes sceltaPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}'; document.head.appendChild(st); }
   const bottoneScelta = (html, aria) => {
     const b = document.createElement('button');
     b.setAttribute('aria-label', aria);
@@ -265,7 +266,7 @@ export function creaInterfaccia(az) {
       if (!dati) { lezione.style.display = 'none'; evitaLezione = null; return; }
       if (evita !== undefined) { evitaLezione = evita; mettiLezione(scala()); }
       lezione.style.display = 'block';
-      disegnaLezione(disegnoCaso(dati), disegnoTeoria(dati.livello), dati.quale || 'caso');
+      disegnaLezione(disegnoCaso(dati), dati.esito === 'errore' ? null : disegnoTeoria(dati.livello), dati.quale || 'caso');
     },
     lezioneQuale(quale) { if (datiLezione && datiLezione.quale !== quale) { datiLezione.quale = quale; this.lezione(datiLezione); } },
     // a fine gioco: da una parte l'approfondimento, dall'altra il badge (chi non vuole la lezione prende il badge e finisce)
@@ -273,6 +274,10 @@ export function creaInterfaccia(az) {
       scelta.style.display = 'block'; mettiScelta();
       bApprof.onclick = () => { scelta.style.display = 'none'; cb('approfondisci'); };
       bBadge.onclick = () => { scelta.style.display = 'none'; cb('badge'); };
+    },
+    // mentre la voce parla di un pulsante, quel pulsante si ingrandisce e pulsa; l'altro resta com'è
+    sceltaEvidenzia(quale) {
+      for (const [b, nome] of [[bBadge, 'badge'], [bApprof, 'approfondimento']]) { b.dataset.evid = quale === nome ? '1' : ''; b.style.animation = quale === nome ? 'sceltaPulsa 0.7s ease-in-out infinite' : ''; }
     },
     badge() { tBadge = 0; chiaro.style.opacity = 0.65; badgeEl.style.display = 'block'; },
     mano(x, y, visibile, premuta = false) {
