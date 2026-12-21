@@ -20,19 +20,22 @@
 
 import * as THREE from 'three';
 import { ICONE, COL, segno } from './disegni.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { creaEinstein } from './einstein.js';   // Einstein animato in alto a destra (EIN-3336)
 
 // ---------- i quadri (copione.md: numero e secondi) ----------
 // «durata» = secondi veri: la voce di Einstein più circa 1 s, niente momenti morti (Valerio, 16/12/2026).
 // «scena» = secondi su cui sono scritte le animazioni (e le prove con ?foto=): scorrono più svelte per stare in «durata».
 const QUADRI = [
-  // nuova introduzione, 44 secondi (voci registrate: 3-7 s a quadro) (utente 21/12/2026: «non più lunga di 1 minuto»); la lunga è approfondimento.html
-  { n: 1, durata: 8, scena: 14 },     // la calamita attira il ferro (3D)
-  { n: 3, durata: 8, scena: 22 },    // rosso con rosso si spingono, rosso con azzurro si attaccano
-  { n: 19, durata: 9, scena: 12 },   // dove le usiamo: bussola, altoparlante, motore, frigorifero
-  { n: 9, durata: 6, scena: 16 },     // il Maglev vola sopra il binario, senza ruote
-  { n: 14, durata: 6, scena: 20 },    // Cina e Giappone, foto vere
-  { n: 18, durata: 7, scena: 8, entra: 'continua' },   // tocca a te: il gioco vero, poi parte
+  // Introduzione rifatta da zero (utente 21/12/2026: «Rifai tutto… tutto entro 60 secondi», per bambini di 7 anni).
+  // Il copione: calamita attira il ferro → rosso/rosso e rosso/azzurro → dove sono → anche i treni → il Maglev vola → tocca a te.
+  // «durata» e «scena» coincidono: niente animazioni accelerate. «voci» = [file, secondo in cui parte] dentro il quadro.
+  { n: 1, durata: 7, scena: 7, voci: [['Q01a', 0.5], ['Q01b', 2.5]] },
+  { n: 3, durata: 8, scena: 8, voci: [['Q03a', 0.6], ['Q03b', 4.4]] },
+  { n: 19, durata: 7.5, scena: 7.5, voci: [['Q19a', 0.4]] },
+  { n: 20, durata: 6, scena: 6, voci: [['Q20a', 0.4]] },
+  { n: 21, durata: 18, scena: 18, voci: [['Q21a', 0.4], ['Q21b', 2.2], ['Q21c', 4.2], ['Q21d', 7.3], ['Q21e', 10.2], ['Q21f', 15]] },
+  { n: 18, durata: 6, scena: 6, entra: 'continua', voci: [['Q18a', 0.5]] },   // tocca a te: il gioco vero, il treno parte
 ];
 const DISSOLVENZA = 0.3;   // secondi per parte: 0,3 in uscita + 0,3 in entrata = 0,6 s
 const GIRO = 0.6;          // secondi per parte quando «la camera gira» (quadri 10 → 11 → 12): niente dissolvenza
@@ -107,7 +110,7 @@ const audio = (() => {
   return { suona, carica, zitto, registro, contesto };
 })();
 window.audioIntro = audio;
-const voceDi = (n) => `voci/intro2/Q${String(n).padStart(2, '0')}.mp3`;
+const voceDi = (nome) => `voci/intro3/${nome}.mp3`;
 const SUONO = { tic: 'suoni/tick_002.ogg', clic: 'suoni/click_001.ogg', nota: 'suoni/threeTone1.mp3', vetro: 'suoni/glass_001.ogg', vola: 'suoni/phaserUp1.mp3' };
 
 // ---------- le foto (licenze in intro/LICENZE.md) ----------
@@ -304,6 +307,7 @@ const GRAFFETTE = [
   { da: [3.1, 0.2], lato: 1, fila: 0, giro: -1.1, parte: 5.4, dura: 1.8 },
 ];
 // la graffetta (scala 0,55) è lunga 0,58 e larga 0,13; la calamita va da x −0,70 a 0,70 ed è girata di −0,12
+for (const d of GRAFFETTE) { d.parte = 2.4 + (d.parte - 1.2) * 0.5; d.dura *= 0.55; }   // nuova introduzione: tutto in 7 s
 const MEZZA_GRAFFETTA = 0.29, MEZZA_LARGA = 0.065, GIRO_CALAMITA = -0.12;
 for (const d of GRAFFETTE) {
   const ang = d.fila * 0.40, fx = d.lato * Math.cos(ang), fz = Math.sin(ang);   // verso fuori dal polo
@@ -340,7 +344,7 @@ function aggiornaQuadro1(t, suoni) {
     if (k < 1) d.attaccata = false;
   }
   // la camera: prima ferma, poi alla fine si avvicina alla calamita
-  const v = tratto(t, 9.5, 13.6);
+  const v = tratto(t, 5.2, 7);
   camera.position.set(lerp(0.4, 0.15, v), lerp(3.4, 1.55, v), lerp(5.4, 2.3, v));
   camera.lookAt(fineMagnete.set(0, lerp(0.05, 0.12, v), 0));
 }
@@ -1695,24 +1699,191 @@ function quadro17(t) {
 }
 
 
+
+// =====================================================================
+// SCENE 3D NUOVE (quadri 3, 20, 21) · strumenti: easing, anticipazione, una cosa alla volta (skill animazioni-professionali)
+// =====================================================================
+const E = {
+  out: (k) => 1 - Math.pow(1 - clamp(k), 3),
+  inOut: (k) => { k = clamp(k); return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; },
+  in: (k) => { k = clamp(k); return k * k * k; },
+  outBack: (k) => { k = clamp(k); const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2); },
+};
+const passo = (t, da, a, fn = E.inOut) => fn((t - da) / (a - da));          // 0 → 1 tra «da» e «a»
+const tremolo = (t, da, a, amp) => (t > da && t < a ? Math.sin((t - da) * 70) * amp * (1 - (t - da) / (a - da)) : 0);   // anticipazione
+const matt = (colore, ruvido = 0.6, extra = {}) => new THREE.MeshStandardMaterial({ color: colore, roughness: ruvido, ...extra });
+const colPolo = (polo) => (polo === 'rosso' ? COL.rosso : COL.azzurro);
+
+// --- i due magneti (quadro 3): due barre, rosso e azzurro, senza lettere ---
+const grpPoli = new THREE.Group(); scena.add(grpPoli);
+function creaBarra(sinistra, destra) {
+  const g = new THREE.Group();
+  for (const [polo, lato] of [[sinistra, -1], [destra, 1]]) {
+    const m = new THREE.Mesh(new RoundedBoxGeometry(0.7, 0.34, 0.42, 3, 0.05), matt(colPolo(polo), 0.45));
+    m.position.set(lato * 0.35, 0.17, 0); m.castShadow = true; m.receiveShadow = true; g.add(m);
+  }
+  grpPoli.add(g);
+  return g;
+}
+const barraA = creaBarra('azzurro', 'rosso'), barraB = creaBarra('rosso', 'azzurro');
+function frecciaPoli(colore, versoX) {
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 20), matt(colore, 0.4, { emissive: colore, emissiveIntensity: 0.35 }));
+  c.rotation.z = -versoX * Math.PI / 2; c.position.y = 0.62; c.visible = false; grpPoli.add(c);
+  return c;
+}
+const frA = frecciaPoli(COL.rosso, -1), frB = frecciaPoli(COL.rosso, 1), fvA = frecciaPoli('#3E73C4', 1), fvB = frecciaPoli('#3E73C4', -1);
+let clacFatto = false;
+function aggiornaPoli(t, suoni) {
+  // A sta a sinistra (azzurro | ROSSO), B a destra (ROSSO | azzurro): le due punte rosse si guardano
+  const entra = E.outBack(t / 0.7);
+  let xA = lerp(-4.2, -1.4, entra), xB = lerp(4.2, 2.6, entra), yB = 0, giro = 0;
+  let spinta = 0;
+  // fase 1: B si avvicina piano, trema (anticipazione), poi si respingono
+  if (t >= 0.8) xB = lerp(2.6, 0.3, passo(t, 0.8, 1.9));
+  if (t >= 1.7 && t < 1.9) { xA += tremolo(t, 1.7, 1.9, 0.04); xB += tremolo(t, 1.7, 1.9, 0.04); }
+  if (t >= 1.9) { xB = lerp(0.3, 2.6, passo(t, 1.9, 2.9, E.out)); xA += -0.55 * Math.exp(-(t - 1.9) * 3); spinta = 1; }
+  // fase 2: B si gira con un salto (cambia lato), poi si avvicina e scatta contro A
+  if (t >= 3.3) { const k = passo(t, 3.3, 4.2); giro = Math.PI * k; yB = 0.9 * Math.sin(Math.PI * k); }
+  if (t >= 4.3) xB = lerp(2.6, 0.4, passo(t, 4.3, 4.9));
+  let tira = 0;
+  if (t >= 4.9) { const k = passo(t, 4.9, 5.25, E.in); xA = lerp(-1.4, -1.1, k); xB = lerp(0.4, 0.3, k); tira = 1; }
+  if (t >= 4.9 && t < 5.25) tira = 1; else if (t >= 5.25) tira = 0;
+  if (t >= 5.25 && !clacFatto) { clacFatto = true; if (suoni) audio.suona(SUONO.tic, { volume: 0.6 }); }
+  if (t < 5) clacFatto = false;
+  const sc = t >= 5.25 ? 1 - 0.06 * Math.exp(-(t - 5.25) * 9) * Math.cos((t - 5.25) * 30) : 1;   // piccolo rimbalzo al contatto
+  barraA.position.set(xA, 0, 0); barraB.position.set(xB, yB, 0); barraB.rotation.y = giro;
+  barraA.scale.set(sc, 1 / sc, 1); barraB.scale.set(sc, 1 / sc, 1);
+  const pul = 1 + 0.18 * Math.sin(t * 22);
+  frA.visible = frB.visible = spinta === 1 && t < 2.9;
+  frA.position.x = xA + 0.95; frB.position.x = xB - 0.95; frA.scale.setScalar(pul); frB.scale.setScalar(pul);
+  fvA.visible = fvB.visible = t >= 4.6 && t < 5.25;
+  fvA.position.x = xA + 1.0; fvB.position.x = xB - 1.0;
+  camera.position.set(0.3, lerp(2.7, 2.2, passo(t, 5.5, 8)), lerp(5.4, 4.6, passo(t, 5.5, 8)));
+  camera.lookAt(0, 0.25, 0);
+}
+
+// --- il treno (quadri 20 e 21): crema con la pancia rossa, come nel gioco ---
+const grpTreno = new THREE.Group(); scena.add(grpTreno);
+const terraTreno = new THREE.Mesh(new THREE.BoxGeometry(80, 0.4, 16), matt('#E3CFA6', 1));
+terraTreno.position.y = -0.2; terraTreno.receiveShadow = true; grpTreno.add(terraTreno);
+const rotaie = new THREE.Group(); grpTreno.add(rotaie);
+for (let x = -30; x <= 30; x += 0.55) { const t = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 1.6), matt('#6F5A4F', 1)); t.position.set(x, 0.04, 0); t.receiveShadow = true; rotaie.add(t); }
+for (const z of [-0.5, 0.5]) { const r = new THREE.Mesh(new THREE.BoxGeometry(70, 0.1, 0.1), matt('#8D8D8D', 0.35, { metalness: 0.6 })); r.position.set(0, 0.13, z); r.castShadow = true; rotaie.add(r); }
+const BEAM_TOP = 1.15;
+const guida = new THREE.Group(); grpTreno.add(guida);
+{
+  const trave = new THREE.Mesh(new THREE.BoxGeometry(70, 0.5, 1.5), matt('#CFC8BA', 0.9)); trave.position.y = BEAM_TOP - 0.25; trave.castShadow = true; trave.receiveShadow = true; guida.add(trave);
+  for (let x = -30; x <= 30; x += 6) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.55, BEAM_TOP - 0.5, 0.55), matt('#B8B0A0', 1)); p.position.set(x, (BEAM_TOP - 0.5) / 2, 0); p.castShadow = true; guida.add(p); }
+}
+const stricciaBinario = new THREE.Mesh(new THREE.BoxGeometry(70, 0.05, 0.95), matt(COL.rosso, 0.5, { emissive: COL.rosso, emissiveIntensity: 0 }));
+stricciaBinario.position.y = BEAM_TOP + 0.02; guida.add(stricciaBinario);
+const treno3 = new THREE.Group(); grpTreno.add(treno3);
+const stricciaPancia = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.12, 1.0), matt(COL.rosso, 0.5, { emissive: COL.rosso, emissiveIntensity: 0 }));
+stricciaPancia.position.y = 0.06; stricciaPancia.castShadow = true; treno3.add(stricciaPancia);
+{
+  const corpo = new THREE.Mesh(new RoundedBoxGeometry(4.2, 0.78, 0.9, 4, 0.18), matt('#F4EEDF', 0.55)); corpo.position.y = 0.51; corpo.castShadow = true; treno3.add(corpo);
+  const naso = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 18), matt('#F4EEDF', 0.55)); naso.scale.set(1.9, 0.87, 1); naso.position.set(2.0, 0.5, 0); naso.castShadow = true; treno3.add(naso);
+  const vetri = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.26, 0.93), matt('#5B6B7A', 0.3)); vetri.position.set(-0.1, 0.66, 0); treno3.add(vetri);
+  const parabrezza = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), matt('#5B6B7A', 0.3)); parabrezza.scale.set(1.4, 0.7, 1.0); parabrezza.position.set(2.2, 0.66, 0); treno3.add(parabrezza);
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.05, 0.93), matt('#DCCFB8', 0.6)); fascia.position.set(-0.1, 0.4, 0); treno3.add(fascia);
+}
+const ruote = new THREE.Group(); treno3.add(ruote);
+for (const x of [-1.5, -0.7, 0.9, 1.7]) for (const z of [-0.42, 0.42]) {
+  const r = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 20), matt('#4A4A4A', 0.5)); r.rotation.x = Math.PI / 2; r.position.set(x, 0.02, z); r.castShadow = true; ruote.add(r);
+}
+// la calamita grande che compare sopra il treno (quadro 20)
+const iconaCalamita = new THREE.Group(); grpTreno.add(iconaCalamita);
+{
+  const arco = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.17, 14, 36, Math.PI), matt(COL.rosso, 0.45)); iconaCalamita.add(arco);
+  const sx = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.34), matt(COL.rosso, 0.45)); sx.position.set(-0.5, -0.2, 0); iconaCalamita.add(sx);
+  const dx = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.4, 0.34), matt(COL.azzurro, 0.45)); dx.position.set(0.5, -0.2, 0); iconaCalamita.add(dx);
+  iconaCalamita.scale.setScalar(0.001);
+}
+// frecce rosse che spingono (quadro 21)
+const frecceSpinta = [-1.1, 0, 1.1].map((x) => {
+  const c = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.4, 18), matt(COL.rosso, 0.4, { emissive: COL.rosso, emissiveIntensity: 0.5 }));
+  c.position.set(x, BEAM_TOP + 0.35, 0); c.visible = false; grpTreno.add(c); return c;
+});
+const lucePosto = new THREE.Mesh(new THREE.BoxGeometry(3.9, 0.05, 1.0), new THREE.MeshBasicMaterial({ color: '#FFE08A', transparent: true, opacity: 0 }));
+grpTreno.add(lucePosto);
+const righe = []; for (let i = 0; i < 16; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.03, 0.03), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0 })); m.position.set(4 + i * 2.6, 0.7 + (i % 5) * 0.45, ((i * 7) % 5 - 2) * 0.6 + 1.4); grpTreno.add(m); righe.push(m); }
+
+function mostraGruppi(n) {
+  const mondo1 = n === 1 || n === 3;
+  scrivania.visible = muro.visible = mondo1;
+  calamita.visible = n === 1;
+  for (const g of graffette) g.m.visible = n === 1;
+  grpPoli.visible = n === 3;
+  grpTreno.visible = n === 20 || n === 21;
+  rotaie.visible = n === 20; guida.visible = n === 21;
+  iconaCalamita.visible = n === 20;
+  for (const c of frecceSpinta) c.visible = false;
+}
+function aggiornaTreno20(t) {
+  const x = lerp(-10, 0, passo(t, 0, 2.4, E.out));
+  treno3.position.set(x, 0.36, 0); ruote.visible = true; ruote.scale.setScalar(1);
+  for (const r of ruote.children) r.rotation.y = -x / 0.2;
+  stricciaPancia.material.emissiveIntensity = 0;
+  iconaCalamita.position.set(0.2, 2.3 + 0.06 * Math.sin(t * 3), 0);
+  const k = E.outBack((t - 2.4) / 0.6);
+  iconaCalamita.scale.setScalar(Math.max(0.001, k * 1.5)); iconaCalamita.rotation.z = t > 3 ? 0.14 * Math.sin((t - 3) * 5) : 0;
+  camera.position.set(lerp(-0.4, 0.4, passo(t, 0, 6)), 1.7, 7.4);
+  camera.lookAt(0.8, 1.0, 0);
+}
+let treno21X = 0;
+function aggiornaTreno21(t, suoni) {
+  // «C'è un treno che vola!»: le ruote si ritirano dopo un piccolo scossone
+  const rit = passo(t, 1.2, 1.8, E.in);
+  ruote.visible = rit < 0.99; ruote.scale.setScalar(Math.max(0.001, 1 - rit));
+  // «Si chiama Maglev»: il treno saltella una volta
+  const salto = t > 2.3 && t < 3.0 ? 0.12 * Math.sin(Math.PI * (t - 2.3) / 0.7) : 0;
+  const lievito = t > 2.3 && t < 3.0 ? 1 + 0.05 * Math.sin(Math.PI * (t - 2.3) / 0.7) : 1;
+  // sale quando si dice «il treno sale»; poi vola via
+  const alza = 0.5 * E.outBack((t - 11.2) / 1.0);
+  const vola = t > 11.2 ? 0.03 * Math.sin(t * 3) * Math.min(1, (t - 12.2)) : 0;
+  const k = passo(t, 15, 18, E.in);
+  treno21X = 40 * k;
+  treno3.position.set(treno21X, BEAM_TOP + 0.04 + salto + Math.max(0, alza) + vola, 0);
+  treno3.scale.set(lievito, lievito, 1);
+  // «sotto la pancia ha calamite rosse» / «anche il binario»: la striscia giusta si accende, una per volta
+  const lam = (da, a) => (t >= da && t < a ? 0.55 + 0.45 * Math.sin((t - da) * 9) : 0);
+  stricciaPancia.material.emissiveIntensity = lam(4.2, 7.0);
+  stricciaBinario.material.emissiveIntensity = lam(7.3, 9.9);
+  // «rosso e rosso si spingono via»: frecce rosse che spingono verso l'alto, poi il treno sale
+  const fr = t >= 10.3 && t < 14.6;
+  frecceSpinta.forEach((c, i) => { c.visible = fr; c.position.y = BEAM_TOP + 0.3 + Math.max(0, alza) * 0.5; c.scale.setScalar(1 + 0.2 * Math.sin(t * 9 + i)); });
+  // la fessura sotto il treno si vede illuminata
+  lucePosto.position.set(treno21X, BEAM_TOP + 0.05 + Math.max(0, alza) * 0.5, 0);
+  lucePosto.scale.set(1, 1 + Math.max(0, alza) * 8, 1);
+  lucePosto.material.opacity = t > 11.2 && t < 15 ? 0.55 * Math.min(1, (t - 11.2) / 0.6) * (1 - passo(t, 14.5, 15)) : 0;
+  righe.forEach((m, i) => { m.material.opacity = t > 15.4 ? 0.7 * Math.min(1, (t - 15.4) / 0.4) : 0; });
+  // camera: ferma, poi segue il treno che scappa in avanti
+  const cx = treno21X * 0.78;
+  camera.position.set(cx + lerp(0.2, 0, passo(t, 0, 4)), 2.0 + 0.2 * passo(t, 10, 13), lerp(8.4, 7.2, passo(t, 0, 12)));
+  camera.lookAt(cx + 1.2, 1.35, 0);
+}
+function aggiornaScene3D(n, t, suoni) {
+  mostraGruppi(n);
+  const grande = n >= 20;
+  if (sole.shadow.camera.right !== (grande ? 14 : 4)) { Object.assign(sole.shadow.camera, { left: grande ? -14 : -4, right: grande ? 14 : 4, top: grande ? 8 : 4, bottom: grande ? -8 : -4 }); sole.shadow.camera.updateProjectionMatrix(); }
+  if (n === 3) aggiornaPoli(t, suoni);
+  else if (n === 20) aggiornaTreno20(t);
+  else if (n === 21) aggiornaTreno21(t, suoni);
+}
+
 // QUADRO 19 · dove le usiamo: quattro schede con le foto vere, una dopo l'altra (bussola, altoparlante, motore, frigorifero)
 function quadroUsi(t) {
   fondo();
-  const schede = [[IMG.bussola, 0.8], [IMG.altoparlante, 3.4], [IMG.motore, 6], [IMG.frigo, 8.6]]
-    .filter(([im]) => im.complete && im.naturalWidth);
-  const h = Y(0.33), larg = (im) => h * (im.naturalWidth / im.naturalHeight), gap = 28;
-  // due file: le prime due schede sopra, le altre sotto, ogni fila centrata a sinistra, fuori dallo spazio di Einstein
-  const file = [schede.slice(0, 2), schede.slice(2)];
-  file.forEach((fila, r) => {
-    const tot = fila.reduce((s, [im]) => s + larg(im), 0) + (fila.length - 1) * gap;
-    let x = (X(0.66) - tot) / 2 + X(0.02);
-    const cy = Y(r === 0 ? 0.34 : 0.72);
-    fila.forEach(([im, da]) => {
-      const a = tratto(t, da, da + 0.5), w = larg(im);
-      if (a > 0) { g.save(); g.globalAlpha = a; fotoViva(im, x + w / 2, cy + (1 - a) * 30, h, null, { alfa: 1 }); g.restore(); }
-      x += w + gap;
-    });
-  });
+  // «frigo, altoparlante, motori»: una scheda alla volta, nel momento in cui la voce la nomina
+  const schede = [[IMG.frigo, 1.4, 'frigo'], [IMG.altoparlante, 3.0, 'altoparlante'], [IMG.motore, 4.5, 'motori']].filter(([im]) => im.complete && im.naturalWidth);
+  const h = Y(0.30), gap = 26, larg = (im) => h * (im.naturalWidth / im.naturalHeight);
+  const tot = schede.reduce((s, [im]) => s + larg(im), 0) + (schede.length - 1) * gap;
+  let x = (X(1) - tot) / 2 - X(0.04);
+  for (const [im, da] of schede) {
+    const w = larg(im), k = E.outBack((t - da) / 0.5);
+    if (t >= da) { g.save(); g.globalAlpha = clamp((t - da) / 0.25); const cx = x + w / 2, cy = Y(0.58); g.translate(cx, cy); g.scale(0.4 + 0.6 * k, 0.4 + 0.6 * k); g.translate(-cx, -cy); fotoViva(im, cx, cy, h, null, { alfa: 1 }); g.restore(); }
+    x += w + gap;
+  }
 }
 // QUADRO 18 · tocca a te: il gioco vero nel riquadro, il treno parte
 function quadro18(t) {
@@ -1728,16 +1899,19 @@ const TOTALE = QUADRI.reduce((s, q) => s + q.durata, 0);
 let partenza = performance.now() / 1000;
 const adesso = () => (performance.now() / 1000 - partenza) * VELOCE;
 let ultimo = -1;
+const vociDette = new Set();
 const einstein = creaEinstein();
 
 function disegnaQuadro(n, t, suoni, giro = 1) {
   // canvas 2D: pulito e messo sul palco
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.clearRect(0, 0, tela2d.width, tela2d.height);
-  if (n !== 1) { g.fillStyle = '#2B2420'; g.fillRect(0, 0, tela2d.width, tela2d.height); }
+  const e3d = n === 1 || n === 3 || n === 20 || n === 21;
+  if (!e3d) { g.fillStyle = '#2B2420'; g.fillRect(0, 0, tela2d.width, tela2d.height); }
   g.setTransform(palco.s, 0, 0, palco.s, palco.x, palco.y);
-  if (n === 1) {
-    aggiornaQuadro1(t, suoni);
+  if (e3d) {
+    mostraGruppi(n);
+    if (n === 1) aggiornaQuadro1(t, suoni); else aggiornaScene3D(n, t, suoni);
     renderer.render(scena, camera);
   } else {
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
@@ -1766,8 +1940,8 @@ function disegnaQuadro(n, t, suoni, giro = 1) {
     g.restore();
   }
   einstein.disegnaQuadro(g, n, t);
-  tela3d.style.visibility = n === 1 ? 'visible' : 'hidden';
-  if (n === 14) plastico.sveglia();             // il gioco comincia a disegnare, invisibile, mentre si guardano le foto
+  tela3d.style.visibility = e3d ? 'visible' : 'hidden';
+  if (n === 21) plastico.sveglia();             // il gioco comincia a disegnare, invisibile, durante il Maglev
   else if (n !== 16 && n !== 17 && n !== 18) plastico.nascondi();
 }
 function veloSopra(a) {
@@ -1796,7 +1970,8 @@ function fotogramma() {
   }
   if (T >= TOTALE) { fine(); requestAnimationFrame(fotogramma); return; }
   const i = inizi.findLastIndex((s) => s <= T), q = QUADRI[i], t = T - inizi[i];
-  if (i !== ultimo) { ultimo = i; audio.zitto(); audio.suona(voceDi(q.n), { volume: 1, eVoce: true }); }
+  if (i !== ultimo) { ultimo = i; }
+  q.voci.forEach(([nome, quando], k) => { const chiave = i + '-' + k; if (t >= quando && !vociDette.has(chiave)) { vociDette.add(chiave); audio.suona(voceDi(nome), { volume: 1, eVoce: true }); } });
   const entraGiro = q.entra === 'giro', esceGiro = QUADRI[i + 1]?.entra === 'giro';
   // «continua»: niente dissolvenza tra i due quadri; l'ultimo quadro finisce con il velo scuro, non con quello crema
   const entraSenza = entraGiro || q.entra === 'continua', esceSenza = esceGiro || QUADRI[i + 1]?.entra === 'continua' || i === QUADRI.length - 1;
@@ -1856,6 +2031,6 @@ if (FOTO) {
     window.introPartita = true;   // per la prova: da qui si misurano le immagini al secondo
     requestAnimationFrame(fotogramma);
   });
-  for (const q of QUADRI) audio.carica(voceDi(q.n));
+  for (const q of QUADRI) for (const [nome] of q.voci) audio.carica(voceDi(nome));
   for (const s of Object.values(SUONO)) audio.carica(s);
 }

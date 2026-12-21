@@ -2315,7 +2315,7 @@ function aggiornaGioco(dt, t) {
   for (const f of fondo) f(t);
   effetti.aggiorna(dt);
   aggiornaCamera(dt);
-  if (!gioco) { ui.aggiorna(dt, t, { visibili: ['stop', 'musica'], spenti: [], pulsa: null }); return; }
+  if (!gioco) { ui.aggiorna(dt, t, { visibili: ['musica'], spenti: [], pulsa: null }); return; }
   // gli aiuti (15, 30, 33 s) contano solo dopo il movimento della camera (movimenti.md, 7a)
   if (introFatta) { gioco.aggiorna(dt); tutorial(dt); }
   eventi();
@@ -2333,7 +2333,7 @@ function aggiornaGioco(dt, t) {
   // i pulsanti (interfaccia.md, punto 3): cosa si vede, cosa è spento, l'unico che pulsa
   const st = gioco.stato(), f = st.fase;
   let v;
-  if (f === 'menu') v = { visibili: ['stop', 'musica'], spenti: [], pulsa: null };
+  if (f === 'menu') v = { visibili: ['musica'], spenti: [], pulsa: null };   // nel menu il tasto STOP non fa niente: non c'è (utente 21/12/2026)
   else if (f === 'fine') v = { visibili: ['stop', 'musica', 'casetta'], spenti: [], pulsa: null };
   else if (TUTORIAL) v = { visibili: ['stop', 'musica', 'casetta', 'via'], spenti: ['via'], pulsa: null };
   else if (f === 'passa') v = { visibili: ['stop', 'musica', 'casetta', 'avanti', 'rivedi'], spenti: [], pulsa: 'avanti' };

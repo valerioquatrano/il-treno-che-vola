@@ -110,22 +110,12 @@ export function creaInterfaccia(az) {
     f.addEventListener('click', () => { if (f.dataset.stato !== 'da-fare') az.livello(n); });
     francobolli.push(f);
   }
-  // EIN-3335: nel menu, sotto i francobolli, il pulsante per rivedere il filmato di Einstein (solo un'icona)
-  const filmato = document.createElement('button');
-  filmato.setAttribute('aria-label', 'filmato');
-  filmato.style.cssText = 'position:absolute;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform-origin:center;transition:transform .08s;';
-  filmato.innerHTML = `<div style="position:absolute;inset:0">${svg('0 0 100 100', `<rect x="0" y="0" width="100" height="100" rx="19" fill="${COL.nero}"/>`)}</div>`
-    + `<div style="position:absolute;left:21%;top:21%;width:58%;height:58%">${svg('0 0 100 100', ICONE.filmato(COL.bianco))}</div>`;
-  menu.appendChild(filmato);
-  filmato.addEventListener('pointerdown', () => { filmato.style.transform = 'scale(.92)'; });
-  for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) filmato.addEventListener(ev, () => { filmato.style.transform = ''; });
-  filmato.addEventListener('click', () => az.filmato && az.filmato());
   // Approfondimento: il filmato lungo di una volta, solo per chi vuole saperne di più (icona, nessuna scritta)
   const appro = document.createElement('button');
   appro.setAttribute('aria-label', 'approfondimento');
   appro.style.cssText = 'position:absolute;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transform-origin:center;transition:transform .08s;';
   appro.innerHTML = `<div style="position:absolute;inset:0">${svg('0 0 100 100', `<rect x="0" y="0" width="100" height="100" rx="19" fill="${COL.nero}"/>`)}</div>`
-    + `<div style="position:absolute;left:21%;top:21%;width:58%;height:58%">${svg('0 0 100 100', ICONE.approfondisci(COL.bianco))}</div>`;
+    + `<div style="position:absolute;left:21%;top:21%;width:58%;height:58%">${svg('0 0 100 100', ICONE.filmato(COL.bianco))}</div>`;
   menu.appendChild(appro);
   appro.addEventListener('pointerdown', () => { appro.style.transform = 'scale(.92)'; });
   for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) appro.addEventListener(ev, () => { appro.style.transform = ''; });
@@ -229,8 +219,7 @@ export function creaInterfaccia(az) {
       Object.assign(f.style, { left: `calc(50% + ${(312 + col * 136 - 640) * s}px)`, top: `calc(50% + ${(236 + riga * 136 - 360) * s}px)`, width: 112 * s + 'px', height: 112 * s + 'px' });
     });
     // il pulsante del filmato: 96 × 96, al centro sotto le due file di francobolli (che finiscono a y 484)
-    Object.assign(filmato.style, { left: `calc(50% - ${108 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
-    Object.assign(appro.style, { left: `calc(50% + ${12 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
+    Object.assign(appro.style, { left: `calc(50% - ${48 * s}px)`, top: `calc(50% + ${(532 - 360) * s}px)`, width: 96 * s + 'px', height: 96 * s + 'px' });
     mettiLezione(s);
     mettiScelta();
     Object.assign(badgeEl.style, { left: `calc(50% - ${150 * s}px)`, width: 300 * s + 'px', height: 300 * s + 'px' });
